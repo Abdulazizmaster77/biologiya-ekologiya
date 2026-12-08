@@ -1,0 +1,113 @@
+
+/* 01 Boshqaruvlar paneli */
+
+.lesson5-panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.lesson5-panel h3 {
+  font-size: 18px;
+}
+
+.lesson5-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.lesson5-note {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+}
+
+.lesson5-note input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.lesson5-panel p {
+  overflow-wrap: anywhere;
+}
+
+
+/* 02 Belgilangan maqola va tugma holatlari */
+
+.save-button {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--blue);
+}
+
+.save-button.is-saved {
+  color: #fff;
+  background: #2357d7;
+}
+
+.card {
+  border-radius: 12px;
+  transition: box-shadow .2s ease;
+}
+
+.card.saved-card {
+  box-shadow: 0 0 0 3px var(--blue);
+}
+
+.save-button:focus-visible,
+#rejim-tugmasi:focus-visible,
+#qisqa-qayd:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+
+/* 03 Tungi ko'rinish */
+
+body.night-mode {
+  --ink: #e7edff;
+  --muted: #b6c3dd;
+  --blue: #9bb9ff;
+  --pale: #24375c;
+  --surface: #172743;
+  --line: #4a6083;
+  color-scheme: dark;
+  color: var(--ink);
+  background: #101b30;
+}
+
+.night-mode .site-header,
+.night-mode .success-note,
+.night-mode .mobile-menu nav,
+.night-mode .search-dialog,
+.night-mode .message-light,
+.night-mode .lesson5-note input {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.night-mode .button-primary {
+  color: #101b30;
+}
+
+
+/* 04 Harakat kamaytirilganda CSS effektini to'xtatish */
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

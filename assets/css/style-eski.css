@@ -1,0 +1,158 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #14213D;
+    background-color: #FFFFFF;
+}
+
+h1, h2, p {
+    margin: 0;
+}
+.container {
+    width: calc(100% - 40px);
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.content-section {
+    padding: 48px 0;
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.site-header {
+    padding: 20px 0;
+}
+
+.main-nav {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}.card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}.card-cover {
+    width: 100%;
+    aspect-ratio: 96 / 47;
+    object-fit: cover;
+    border-radius: 12px;
+}
+.section-title {
+    font-size: 1.875rem;
+    line-height: 1.3;
+    margin-bottom: 24px;
+}
+
+.card-title {
+    font-family: "Manrope", Arial, sans-serif;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 30px;
+    overflow-wrap: anywhere;
+}
+
+.card-text {
+    font-size: 0.875rem;
+    line-height: 22px;
+    color: #667085;
+} .card-tag {
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: #2357D7;
+    background-color: #EDF2FF;
+}
+
+.card-link {
+    color: #2357D7;
+}.card-link {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 10px 18px;
+    color: #FFFFFF;
+    background-color: #2357D7;
+    border-radius: 8px;
+    text-decoration: none;
+}.logo {
+    font-family: "Manrope", Arial, sans-serif;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: #14213D;
+    text-decoration: none;
+}
+
+.main-nav a {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 20px;
+    color: #14213D;
+    text-decoration: none;
+}.main-nav a:hover {
+    color: #2357D7;
+    text-decoration: underline;
+}
+
+.card-link:hover {
+    color: #14213D;
+}
+
+a:focus-visible {
+    outline: 3px solid #2357D7;
+    outline-offset: 4px;
+}
+@media (max-width: 1000px) {
+    .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .main-nav {
+        gap: 12px 16px;
+    }
+
+    .card-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .content-section {
+        padding: 32px 0;
+    }
+
+
+}
+
+
+
