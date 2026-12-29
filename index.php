@@ -1,53 +1,136 @@
-
 <?php
-// Umumiy sozlamalarni ulash
-require_once __DIR__ . '/inc/sozlamalar.php';
 
-// Sahifa ma'lumotlari
+require_once __DIR__ . '/inc/sozlamalar.php';
+require_once __DIR__ . '/controllers/MaqolaController.php';
+require_once __DIR__ . '/controllers/UploadController.php';
+
+$maqolaController = new MaqolaController();
+$uploadController = new UploadController();
+
+$action = $_GET['action'] ?? 'index';
+
 $sarlavha = 'Biologiya va ekologiya';
 $tavsif = 'Biologiya va ekologiya bo‘yicha qiziqarli bilimlar.';
 $asos = '';
+$faol = 'bosh';
 
-// 1. Maqolalar so'zlari va o'qish vaqti
+// RASM YUKLASH
+if ($action === 'upload') {
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $natija = $uploadController->yuklash(
+            $_FILES['rasm'] ?? []
+        );
+
+        $sarlavha = 'Rasm yuklash natijasi';
+
+        include __DIR__ . '/inc/header.php';
+
+        echo '<main class="container">';
+        echo '<h2>' . htmlspecialchars($natija) . '</h2>';
+        echo '<a href="index.php">Bosh sahifaga qaytish</a>';
+        echo '</main>';
+
+        include __DIR__ . '/inc/footer.php';
+        exit;
+    }
+
+    $sarlavha = 'Rasm yuklash';
+
+    include __DIR__ . '/inc/header.php';
+
+    echo '<main class="container">';
+    require __DIR__ . '/views/upload.php';
+    echo '</main>';
+
+    include __DIR__ . '/inc/footer.php';
+    exit;
+}
+
+// ALOHIDA MAQOLANI OCHISH
+if ($action === 'show') {
+
+    $id = (int)($_GET['id'] ?? 0);
+
+    $maqola = $maqolaController->getMaqola($id);
+
+    $sarlavha = 'Maqola';
+
+    include __DIR__ . '/inc/header.php';
+    require __DIR__ . '/views/maqola.php';
+    include __DIR__ . '/inc/footer.php';
+
+    exit;
+}
+
+// BARCHA MAQOLALAR
+$maqolalar = $maqolaController->getMaqolalar();
+
+// O‘QISH VAQTI
 $soz1 = 1420;
 $soz2 = 1050;
 $soz3 = 1600;
 
-$vaqt1 = (int) ceil($soz1 / OQISH_TEZLIGI);
-$vaqt2 = (int) ceil($soz2 / OQISH_TEZLIGI);
-$vaqt3 = (int) ceil($soz3 / OQISH_TEZLIGI);
+$vaqt1 = (int)ceil($soz1 / OQISH_TEZLIGI);
+$vaqt2 = (int)ceil($soz2 / OQISH_TEZLIGI);
+$vaqt3 = (int)ceil($soz3 / OQISH_TEZLIGI);
 
-// 2. Videolar davomiyligi (soniyalarda)
+// O‘QISH VAQTI YORLIQLARI
+$yorliq1 = match (true) {
+    $vaqt1 <= 5 => 'tez o‘qiladi',
+    $vaqt1 <= 8 => 'o‘rtacha',
+    default => 'chuqur o‘qish',
+};
+
+$yorliq2 = match (true) {
+    $vaqt2 <= 5 => 'tez o‘qiladi',
+    $vaqt2 <= 8 => 'o‘rtacha',
+    default => 'chuqur o‘qish',
+};
+
+$yorliq3 = match (true) {
+    $vaqt3 <= 5 => 'tez o‘qiladi',
+    $vaqt3 <= 8 => 'o‘rtacha',
+    default => 'chuqur o‘qish',
+};
+
+// MAQOLALAR REYTINGI
+$reyting1 = 4.6;
+$reyting2 = 4.2;
+$reyting3 = 3.4;
+
+// VIDEO DAVOMIYLIGI
 $video1 = 755;
 $video2 = 1120;
-
 $jamiVideo = $video1 + $video2;
 
-// Videolarni daqiqa:soniya ko'rinishiga o'tkazish
 $matn1 = intdiv($video1, 60) . ':' .
     str_pad($video1 % 60, 2, '0', STR_PAD_LEFT);
 
 $matn2 = intdiv($video2, 60) . ':' .
     str_pad($video2 % 60, 2, '0', STR_PAD_LEFT);
 
-// HTML uchun davomiylik
 $iso1 = 'PT' . intdiv($video1, 60) . 'M' .
     ($video1 % 60) . 'S';
 
 $iso2 = 'PT' . intdiv($video2, 60) . 'M' .
     ($video2 % 60) . 'S';
 
-// 3. Umumiy statistika
-$maqolaSoni = 3;
+// STATISTIKA
+$maqolaSoni = count($maqolalar);
+
 $jamiSoz = $soz1 + $soz2 + $soz3;
 $jamiVaqt = $vaqt1 + $vaqt2 + $vaqt3;
 
-$ortachaVaqt = round($jamiVaqt / $maqolaSoni, 1);
+$ortachaVaqt = round(
+    $jamiVaqt / max(1, $maqolaSoni),
+    1
+);
 
 $videoDaqiqa = intdiv($jamiVideo, 60);
 $videoSoniya = $jamiVideo % 60;
 
-// Sayt ish boshlaganidan beri o'tgan kunlar
 $kunlar = intdiv(
     time() - strtotime(BOSHLANGAN_SANA),
     86400
@@ -55,8 +138,60 @@ $kunlar = intdiv(
 
 $yangiPortal = $kunlar < 100;
 
-// Umumiy sarlavhani ulash
+// VAQTGA QARAB SALOMLASHISH
+$soat = (int) date('G');
+
+if ($soat >= 5 && $soat < 12) {
+    $salom = 'Xayrli tong';
+} elseif ($soat >= 12 && $soat < 18) {
+    $salom = 'Xayrli kun';
+} elseif ($soat >= 18 && $soat < 22) {
+    $salom = 'Xayrli kech';
+} else {
+    $salom = 'Xayrli tun';
+}
+
+// 28-VARIANT: TEST NATIJASIGA QARAB BAHO
+$variantBall = 86;
+
+if ($variantBall >= 86) {
+    $variantBaho = 5;
+} elseif ($variantBall >= 71) {
+    $variantBaho = 4;
+} elseif ($variantBall >= 56) {
+    $variantBaho = 3;
+} else {
+    $variantBaho = 2;
+}
+
+// 28-VARIANT: FOREACH UCHUN XIZMATLAR MASSIVI
+$xizmatlar = [
+    'Biologik maqolalar',
+    'Ekologik yangiliklar',
+    'Videodarslar',
+    'Elektron ensiklopediya',
+    'Bilimlarni sinash testlari'
+];
+
+// O‘QUV YO‘LI
+$qadamlar = [
+    'Biologiya asoslari',
+    'Tirik organizmlar',
+    'Ekologiya va tabiat',
+    'Bilimlarni mustahkamlash'
+];
+
+$bajarilgan = 3;
+
+// YANGILIKLAR SAHIFALARI
+$jamiYangilik = 23;
+$bittada = 3;
+$betlar = (int)ceil($jamiYangilik / $bittada);
+$joriyBet = 1;
+
+// BOSH SAHIFA SARLAVHASI
 include __DIR__ . '/inc/header.php';
+
 ?>
 
 <main id="asosiy">
@@ -66,7 +201,10 @@ include __DIR__ . '/inc/header.php';
   <div class="container hero-grid">
 
     <div class="hero-copy">
-      <p class="eyebrow">O‘zbek tilida · Biologiya va ekologiya</p>
+      <p class="eyebrow">
+        <?= htmlspecialchars($salom, ENT_QUOTES, 'UTF-8') ?>!
+        · O‘zbek tilida · Biologiya va ekologiya
+      </p>
 
       <h1 id="hero-title">Tabiatni anglang,<br>kelajakni asrang.</h1>
 
@@ -117,7 +255,7 @@ include __DIR__ . '/inc/header.php';
   </div>
 </section>
 
-<!-- 02b Portal raqamlarda (A9) -->
+<!-- Portal raqamlarda -->
 <section class="stats" aria-labelledby="stat-title">
 
   <h2 id="stat-title" class="sr-only">
@@ -160,7 +298,7 @@ include __DIR__ . '/inc/header.php';
   </dl>
 </section>
 
-<!-- 03 Kategoriyalar va maqolalar -->
+<!-- Kategoriyalar -->
 <div class="container category-bar" role="group" aria-label="Maqola kategoriyalari">
 
   <button class="category is-selected" data-category="all" aria-pressed="true">Barchasi</button>
@@ -171,6 +309,7 @@ include __DIR__ . '/inc/header.php';
 
 </div>
 
+<!-- Maqolalar -->
 <section class="content-section container" id="maqolalar" aria-labelledby="articles-title">
 
   <div class="section-heading">
@@ -178,7 +317,7 @@ include __DIR__ . '/inc/header.php';
       <h2 id="articles-title">Tabiatni o‘rganing va asrang</h2>
       <p class="section-description">Biologiya va ekologiya bo‘yicha qiziqarli maqolalar.</p>
     </div>
-    <a class="section-link" href="materiallar.html#maqolalar">Barchasi <span aria-hidden="true">→</span></a>
+    <a class="section-link" href="materiallar.php#maqolalar">Barchasi <span aria-hidden="true">→</span></a>
   </div>
 
   <aside class="lesson5-panel" aria-labelledby="sozlama-sarlavha">
@@ -208,14 +347,14 @@ include __DIR__ . '/inc/header.php';
 
     <article class="card" data-topics="biology">
 
-      <a class="cover-link" href="materiallar.html#biologiya" aria-label="Biologiya maqolasini o‘qish">
+      <a class="cover-link" href="materiallar.php#biologiya" aria-label="Biologiya maqolasini o‘qish">
         <img class="card-cover" src="assets/images/download (1).jpg" alt="Biologiya" width="384" height="188">
       </a>
 
       <div class="card-body">
         <span class="tag tag-blue">Biologiya</span>
 
-        <h3 class="card-title"><a href="materiallar.html#biologiya">Tirik organizmlar olami</a></h3>
+        <h3 class="card-title"><a href="materiallar.php#biologiya">Tirik organizmlar olami</a></h3>
 
         <p class="card-text">O‘simliklar, hayvonlar va boshqa tirik organizmlarning hayoti bilan tanishing.</p>
 
@@ -227,6 +366,18 @@ include __DIR__ . '/inc/header.php';
           </div>
         </div>
 
+        <div class="card-meta">
+          <span class="read-label"><?= $yorliq1 ?></span>
+
+          <span class="rating"
+                role="img"
+                aria-label="Reyting: 4,6 / 5">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+              <?= $i <= round($reyting1) ? '★' : '☆' ?>
+            <?php endfor; ?>
+          </span>
+        </div>
+
         <button class="save-button" type="button" aria-pressed="false"
                 aria-label="Tirik organizmlar olami maqolasini belgilash">Belgilash</button>
       </div>
@@ -235,14 +386,14 @@ include __DIR__ . '/inc/header.php';
 
     <article class="card" data-topics="ecology">
 
-      <a class="cover-link" href="materiallar.html#ekologiya" aria-label="Ekologiya maqolasini o‘qish">
+      <a class="cover-link" href="materiallar.php#ekologiya" aria-label="Ekologiya maqolasini o‘qish">
         <img class="card-cover" src="assets/images/download.jpg" alt="Ekologiya" width="384" height="188">
       </a>
 
       <div class="card-body">
         <span class="tag tag-amber">Ekologiya</span>
 
-        <h3 class="card-title"><a href="materiallar.html#ekologiya">Atrof-muhitni asrash</a></h3>
+        <h3 class="card-title"><a href="materiallar.php#ekologiya">Atrof-muhitni asrash</a></h3>
 
         <p class="card-text">Tabiatni ifloslanishdan himoya qilish va ekologik muammolarni o‘rganamiz.</p>
 
@@ -254,6 +405,18 @@ include __DIR__ . '/inc/header.php';
           </div>
         </div>
 
+        <div class="card-meta">
+          <span class="read-label"><?= $yorliq2 ?></span>
+
+          <span class="rating"
+                role="img"
+                aria-label="Reyting: 4,2 / 5">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+              <?= $i <= round($reyting2) ? '★' : '☆' ?>
+            <?php endfor; ?>
+          </span>
+        </div>
+
         <button class="save-button" type="button" aria-pressed="false"
                 aria-label="Atrof-muhitni asrash maqolasini belgilash">Belgilash</button>
       </div>
@@ -262,14 +425,14 @@ include __DIR__ . '/inc/header.php';
 
     <article class="card" data-topics="nature">
 
-      <a class="cover-link" href="materiallar.html#tabiat" aria-label="Tabiat maqolasini o‘qish">
+      <a class="cover-link" href="materiallar.php#tabiat" aria-label="Tabiat maqolasini o‘qish">
         <img class="card-cover" src="assets/images/images.jpg" alt="Tabiat" width="384" height="188">
       </a>
 
       <div class="card-body">
         <span class="tag tag-purple">Tabiat</span>
 
-        <h3 class="card-title"><a href="materiallar.html#tabiat">Tabiat — hayot manbai</a></h3>
+        <h3 class="card-title"><a href="materiallar.php#tabiat">Tabiat — hayot manbai</a></h3>
 
         <p class="card-text">Suv, havo, tuproq va quyoshning hayotimizdagi ahamiyatini bilib oling.</p>
 
@@ -281,6 +444,18 @@ include __DIR__ . '/inc/header.php';
           </div>
         </div>
 
+        <div class="card-meta">
+          <span class="read-label"><?= $yorliq3 ?></span>
+
+          <span class="rating"
+                role="img"
+                aria-label="Reyting: 3,4 / 5">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+              <?= $i <= round($reyting3) ? '★' : '☆' ?>
+            <?php endfor; ?>
+          </span>
+        </div>
+
         <button class="save-button" type="button" aria-pressed="false"
                 aria-label="Tabiat — hayot manbai maqolasini belgilash">Belgilash</button>
       </div>
@@ -290,7 +465,58 @@ include __DIR__ . '/inc/header.php';
   </div>
 </section>
 
-<!-- 6-amaliy ish: jQuery va AJAX orqali qo‘shimcha materiallar -->
+<!-- 28-VARIANT: BAHONI ANIQLASH VA FOREACH XIZMATLAR -->
+<section class="content-section container" id="xizmatlar"
+         aria-labelledby="xizmatlar-title">
+
+  <div class="section-heading">
+    <div>
+      <h2 id="xizmatlar-title">Bilim portali xizmatlari</h2>
+      <p class="section-description">
+        Biologiya va ekologiya bo‘yicha ta’limiy imkoniyatlar.
+      </p>
+    </div>
+  </div>
+
+  <div class="lesson5-panel">
+
+    <h3>Test natijangiz</h3>
+
+    <p>
+      To‘plangan ball:
+      <strong><?= $variantBall ?></strong>
+    </p>
+
+    <p>
+      Sizning bahoyingiz:
+      <strong><?= $variantBaho ?></strong>
+    </p>
+
+    <p class="meta">
+      Baho if/elseif shart operatorlari yordamida aniqlandi.
+    </p>
+
+  </div>
+
+  <div class="lesson5-panel">
+    <h3>Sayt xizmatlari</h3>
+
+    <ul>
+      <?php foreach ($xizmatlar as $xizmat): ?>
+        <li>
+          <?= htmlspecialchars($xizmat, ENT_QUOTES, 'UTF-8') ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+
+    <p class="meta">
+      Ushbu xizmatlar PHP foreach sikli yordamida chiqarildi.
+    </p>
+  </div>
+
+</section>
+
+<!-- AJAX orqali qo‘shimcha materiallar -->
 <section class="container ajax-section" id="ajax-materiallar"
          aria-labelledby="ajax-sarlavha" aria-busy="false">
 
@@ -312,12 +538,10 @@ include __DIR__ . '/inc/header.php';
   </div>
 
   <div class="jquery-help" id="jquery-yordam">
-
     <p>
       Tugma brauzerdan data/materiallar.json manziliga GET so‘rovi yuboradi.
       Javob shu bo‘limda ko‘rsatiladi. Sayt lokal server orqali ochilishi kerak.
     </p>
-
   </div>
 
   <p id="ajax-holat" role="status">Materiallar hali yuklanmagan.</p>
@@ -326,7 +550,7 @@ include __DIR__ . '/inc/header.php';
 
 </section>
 
-<!-- 04 Yangiliklar -->
+<!-- Yangiliklar -->
 <section class="news-section" id="yangiliklar" aria-labelledby="news-title">
 
   <div class="container">
@@ -336,7 +560,7 @@ include __DIR__ . '/inc/header.php';
         <h2 id="news-title">Tabiat olamida qanday yangiliklar?</h2>
         <p class="section-description">Biologiya va ekologiya sohasidagi qiziqarli ma’lumotlar.</p>
       </div>
-      <a class="section-link" href="materiallar.html#yangiliklar">Barchasi <span aria-hidden="true">→</span></a>
+      <a class="section-link" href="materiallar.php#yangiliklar">Barchasi <span aria-hidden="true">→</span></a>
     </div>
 
     <div class="news-grid">
@@ -345,7 +569,7 @@ include __DIR__ . '/inc/header.php';
         <span class="news-number">01</span>
         <div>
           <span class="tag tag-purple">Biologiya</span>
-          <h3><a href="materiallar.html#hayvonlar">Hayvonot dunyosining ajoyib xususiyatlari</a></h3>
+          <h3><a href="materiallar.php#hayvonlar">Hayvonot dunyosining ajoyib xususiyatlari</a></h3>
           <p class="meta">Qiziqarli ma’lumot · 5 daqiqa</p>
         </div>
       </article>
@@ -354,7 +578,7 @@ include __DIR__ . '/inc/header.php';
         <span class="news-number">02</span>
         <div>
           <span class="tag tag-blue">Ekologiya</span>
-          <h3><a href="materiallar.html#iqlim">Iqlim o‘zgarishi va uning tabiatga ta’siri</a></h3>
+          <h3><a href="materiallar.php#iqlim">Iqlim o‘zgarishi va uning tabiatga ta’siri</a></h3>
           <p class="meta">Ekologik sharh · 4 daqiqa</p>
         </div>
       </article>
@@ -363,22 +587,47 @@ include __DIR__ . '/inc/header.php';
         <span class="news-number">03</span>
         <div>
           <span class="tag tag-green">Tabiat</span>
-          <h3><a href="materiallar.html#usimliklar">O‘simliklarning hayotimizdagi muhim o‘rni</a></h3>
+          <h3><a href="materiallar.php#usimliklar">O‘simliklarning hayotimizdagi muhim o‘rni</a></h3>
           <p class="meta">Tabiat haqida · 6 daqiqa</p>
         </div>
       </article>
 
     </div>
+
+    <!-- WHILE SIKLI: YANGILIKLAR SAHIFALARI -->
+    <nav class="pagination" aria-label="Yangiliklar sahifalari">
+
+      <?php $bet = 1; ?>
+
+      <?php while ($bet <= $betlar): ?>
+
+        <?php if ($bet === $joriyBet): ?>
+          <span aria-current="page"><?= $bet ?></span>
+        <?php else: ?>
+          <a href="?bet=<?= $bet ?>#yangiliklar"><?= $bet ?></a>
+        <?php endif; ?>
+
+        <?php $bet++; ?>
+
+      <?php endwhile; ?>
+
+    </nav>
+
+    <p class="meta">
+      Jami <?= $jamiYangilik ?> ta yangilik ·
+      <?= $joriyBet ?>-sahifa, <?= $bittada ?> tadan
+    </p>
+
   </div>
 </section>
 
-<!-- 05 Videolar va o‘quv yo‘li -->
+<!-- Videolar va o‘quv yo‘li -->
 <section class="video-section container" id="videolar" aria-labelledby="videos-title">
 
   <div class="section-heading">
     <h2 id="videos-title">Ko‘ring. Takrorlang. O‘rganing.</h2>
 
-    <a class="section-link" href="materiallar.html#videolar">
+    <a class="section-link" href="materiallar.php#videolar">
       <span class="desktop-label">Barcha videolar</span>
       <span class="mobile-label">Barchasi</span>
       <span aria-hidden="true">→</span>
@@ -389,7 +638,7 @@ include __DIR__ . '/inc/header.php';
 
     <article class="video-card">
 
-      <a class="video-cover" href="materiallar.html#video-biologiya" aria-label="Biologiya videodarsi tafsiloti">
+      <a class="video-cover" href="materiallar.php#video-biologiya" aria-label="Biologiya videodarsi tafsiloti">
         <span class="play" aria-hidden="true">▶</span>
         <span><small>01 / BIOLOGIYA</small><strong>Tirik organizmlar</strong></span>
       </a>
@@ -399,14 +648,14 @@ include __DIR__ . '/inc/header.php';
         <time datetime="<?= $iso1 ?>"><?= $matn1 ?></time>
       </div>
 
-      <h3><a href="materiallar.html#video-biologiya">Tirik organizmlar dunyosi</a></h3>
+      <h3><a href="materiallar.php#video-biologiya">Tirik organizmlar dunyosi</a></h3>
       <p class="card-text">O‘simliklar, hayvonlar va ularning yashash xususiyatlari.</p>
 
     </article>
 
     <article class="video-card">
 
-      <a class="video-cover video-cover-git" href="materiallar.html#video-ekologiya" aria-label="Ekologiya videodarsi tafsiloti">
+      <a class="video-cover video-cover-git" href="materiallar.php#video-ekologiya" aria-label="Ekologiya videodarsi tafsiloti">
         <span class="play" aria-hidden="true">▶</span>
         <span><small>02 / EKOLOGIYA</small><strong>Tabiatni asraylik</strong></span>
       </a>
@@ -416,7 +665,7 @@ include __DIR__ . '/inc/header.php';
         <time datetime="<?= $iso2 ?>"><?= $matn2 ?></time>
       </div>
 
-      <h3><a href="materiallar.html#video-ekologiya">Atrof-muhitni muhofaza qilish</a></h3>
+      <h3><a href="materiallar.php#video-ekologiya">Atrof-muhitni muhofaza qilish</a></h3>
       <p class="card-text">Tabiatni ifloslanishdan saqlash yo‘llari.</p>
 
     </article>
@@ -426,21 +675,31 @@ include __DIR__ . '/inc/header.php';
       <span class="book-icon" aria-hidden="true">▥</span>
       <h3 id="path-title">O‘quv yo‘lingizni shu yerdan boshlang</h3>
 
-      <ol>
-        <li>Biologiya asoslari</li>
-        <li>Tirik organizmlar</li>
-        <li>Ekologiya va tabiat</li>
-        <li>Bilimlarni mustahkamlash</li>
+      <ol class="steps">
+        <?php foreach ($qadamlar as $i => $qadam): ?>
+
+          <?php if ($i < $bajarilgan): ?>
+            <li class="done">
+              <?= htmlspecialchars($qadam, ENT_QUOTES, 'UTF-8') ?>
+              <span class="sr-only">(o‘tilgan)</span>
+            </li>
+          <?php else: ?>
+            <li>
+              <?= htmlspecialchars($qadam, ENT_QUOTES, 'UTF-8') ?>
+            </li>
+          <?php endif; ?>
+
+        <?php endforeach; ?>
       </ol>
 
-      <a class="button button-primary button-small" href="materiallar.html#oquv-yoli">O‘rganishni boshlash</a>
+      <a class="button button-primary button-small" href="materiallar.php#oquv-yoli">O‘rganishni boshlash</a>
 
     </aside>
 
   </div>
 </section>
 
-<!-- 06 Biologiya wiki va chat -->
+<!-- Biologiya wiki va chat -->
 <div class="container community-grid">
 
   <section class="wiki-panel" id="wiki" aria-labelledby="wiki-title">
@@ -463,7 +722,7 @@ include __DIR__ . '/inc/header.php';
       <dd>Tabiatdagi o‘simliklar, hayvonlar va boshqa tirik organizmlarning xilma-xilligi.</dd>
     </dl>
 
-    <a class="section-link" href="materiallar.html#lugat">Lug‘atni ochish <span aria-hidden="true">→</span></a>
+    <a class="section-link" href="materiallar.php#lugat">Lug‘atni ochish <span aria-hidden="true">→</span></a>
 
   </section>
 
@@ -493,13 +752,12 @@ include __DIR__ . '/inc/header.php';
       <button type="submit" aria-label="Xabarni namuna chatga qo‘shish">➜</button>
     </form>
 
-    <a class="button button-white button-small" href="materiallar.html#chat">Chatga kirish</a>
+    <a class="button button-white button-small" href="materiallar.php#chat">Chatga kirish</a>
 
   </section>
 
 </div>
 
 <?php
-// Umumiy pastki qismini ulash
 include __DIR__ . '/inc/footer.php';
 ?>
